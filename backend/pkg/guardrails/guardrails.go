@@ -120,6 +120,10 @@ type Snapshot struct {
 	// this and the split never changes between publishes.
 	global    []rule
 	byCluster map[uint][]rule
+	// hasAPIRules is true when at least one compiled rule covers API requests.
+	// EvaluateAPIRequest skips all subject-string work when it is false, which
+	// is the common case for deployments that have not configured guardrails.
+	hasAPIRules bool
 }
 
 // Compile resolves a rule set from stored policies.
@@ -153,6 +157,9 @@ func Compile(policies []db.GuardrailPolicy) (Snapshot, []error) {
 			re:       re,
 			api:      policy.CoversAPIRequests(),
 			terminal: policy.CoversTerminalInput(),
+		}
+		if compiled.api {
+			snapshot.hasAPIRules = true
 		}
 		if policy.Global() {
 			compiled.scope = ScopeGlobal
@@ -255,6 +262,9 @@ func (e *Engine) Snapshot() Snapshot {
 // ever adds matches, so no existing rule stops applying.
 func (e *Engine) EvaluateAPIRequest(clusterID uint, method, path string) *Decision {
 	if e == nil {
+		return nil
+	}
+	if !e.Snapshot().hasAPIRules {
 		return nil
 	}
 	var warned *Decision
