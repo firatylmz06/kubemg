@@ -63,12 +63,8 @@ func decodeBody(resp *Response, limit int) error {
 		gzipReaderPool.Put(reader)
 	}()
 
-	// Pre-grow the buffer: gzip ratio is roughly 5–10x for JSON, so 4× the
-	// compressed size is a cheap upper-bound seed that avoids most of the
-	// doubling io.ReadAll would do from its 512-byte start.
-	capacity := min(len(resp.Body)*4, limit)
-	buf := bytes.NewBuffer(make([]byte, 0, capacity))
-	if _, err := io.Copy(buf, io.LimitReader(reader, int64(limit)+1)); err != nil {
+	var buf bytes.Buffer
+	if _, err := io.Copy(&buf, io.LimitReader(reader, int64(limit)+1)); err != nil {
 		return fmt.Errorf("the cluster's gzip answer could not be read: %w", err)
 	}
 	if buf.Len() > limit {

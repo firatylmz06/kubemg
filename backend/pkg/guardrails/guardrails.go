@@ -264,12 +264,13 @@ func (e *Engine) EvaluateAPIRequest(clusterID uint, method, path string) *Decisi
 	if e == nil {
 		return nil
 	}
-	if !e.Snapshot().hasAPIRules {
+	snapshot := e.Snapshot()
+	if !snapshot.hasAPIRules {
 		return nil
 	}
 	var warned *Decision
 	for _, subject := range apiSubjects(method, path) {
-		decision := e.evaluate(clusterID, subject, func(r rule) bool { return r.api })
+		decision := e.evaluate(snapshot, clusterID, subject, func(r rule) bool { return r.api })
 		if decision.Blocked() {
 			return decision
 		}
@@ -335,7 +336,7 @@ func (e *Engine) EvaluateTerminalInput(clusterID uint, input string) *Decision {
 	if subject == "" {
 		return nil
 	}
-	return e.evaluate(clusterID, subject, func(r rule) bool { return r.terminal })
+	return e.evaluate(e.Snapshot(), clusterID, subject, func(r rule) bool { return r.terminal })
 }
 
 // covers reports whether a rule applies to the subject being matched.
@@ -347,11 +348,10 @@ type covers func(rule) bool
 // refused, and once one rule says so no other rule can un-say it. A warn is
 // remembered but kept looking, so a cluster rule that blocks is not masked by a
 // global rule that only observes.
-func (e *Engine) evaluate(clusterID uint, subject string, applies covers) *Decision {
+func (e *Engine) evaluate(snapshot Snapshot, clusterID uint, subject string, applies covers) *Decision {
 	if len(subject) > maxSubjectLength {
 		subject = subject[:maxSubjectLength]
 	}
-	snapshot := e.Snapshot()
 
 	var warned *Decision
 	for _, set := range [][]rule{snapshot.global, snapshot.byCluster[clusterID]} {
