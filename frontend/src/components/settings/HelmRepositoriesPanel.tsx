@@ -108,7 +108,7 @@ export function HelmRepositoriesPanel() {
         {loading ? <p className="px-4 py-6 text-body text-muted">Loading…</p> : null}
 
         {!loading && repositories.length === 0 ? (
-          <EmptyState title="No repositories configured." />
+          <EmptyState title="No repositories configured" />
         ) : null}
 
         <ul className="divide-y divide-line-soft">

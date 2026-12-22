@@ -240,7 +240,7 @@ export function AlarmSettingsPanel({ clusters }: { clusters: Cluster[] }) {
         {loading ? <p className="px-4 py-6 text-body text-muted">Loading…</p> : null}
 
         {!loading && channels.length === 0 ? (
-          <EmptyState title="No channels yet." />
+          <EmptyState title="No channels yet" />
         ) : null}
 
         <ul className="divide-y divide-line-soft">
@@ -331,7 +331,7 @@ export function AlarmSettingsPanel({ clusters }: { clusters: Cluster[] }) {
         }
       >
         {rules && rules.rules.length === 0 ? (
-          <EmptyState title={channels.length === 0 ? 'Add a channel first.' : 'No rules yet.'} />
+          <EmptyState title={channels.length === 0 ? 'Add a channel first' : 'No rules yet'} />
         ) : null}
 
         <ul className="divide-y divide-line-soft">

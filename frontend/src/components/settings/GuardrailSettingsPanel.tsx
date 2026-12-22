@@ -215,7 +215,7 @@ export function GuardrailSettingsPanel({ clusters }: { clusters: Cluster[] }) {
         {loading ? <p className="px-4 py-6 text-body text-muted">Loading…</p> : null}
 
         {!loading && policies.length === 0 ? (
-          <EmptyState title="No guardrails yet." />
+          <EmptyState title="No guardrails yet" />
         ) : null}
 
         <ul className="divide-y divide-line-soft">
