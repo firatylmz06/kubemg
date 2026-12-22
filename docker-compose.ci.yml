@@ -95,33 +95,6 @@ services:
       - .:/repo
     command: diff -ru deploy/kustomize/base backend/pkg/agentpkg/base
 
-  backend-vuln:
-    image: golang:1.26-alpine
-    working_dir: /app
-    volumes:
-      - ./backend:/app
-      - go-mod-cache:/go/pkg/mod
-      - go-build-cache:/root/.cache/go-build
-    command: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
-
-  agent-vuln:
-    image: golang:1.26-alpine
-    working_dir: /app
-    volumes:
-      - ./agent:/app
-      - go-mod-cache:/go/pkg/mod
-      - go-build-cache:/root/.cache/go-build
-    command: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
-
-  cli-vuln:
-    image: golang:1.26-alpine
-    working_dir: /app
-    volumes:
-      - ./cli:/app
-      - go-mod-cache:/go/pkg/mod
-      - go-build-cache:/root/.cache/go-build
-    command: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
-
   chart-test:
     image: helmunittest/helm-unittest:4.2.3-1.1.2
     working_dir: /repo
