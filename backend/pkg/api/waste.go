@@ -460,6 +460,16 @@ type wasteReadErr struct {
 	net  error // non-nil when the proxy call itself failed
 }
 
+// add records the latest namespace read result and reports whether the loop
+// should continue to the next namespace. A 410 (truncated) carries forward but
+// does not stop the loop — the subsequent namespaces are still readable. Any
+// other failure stops the loop.
+func (e *wasteReadErr) add(walk pageWalk, net error) bool {
+	walk.truncated = walk.truncated || e.walk.truncated
+	e.walk, e.net = walk, net
+	return net == nil && walk.status == 0 && !walk.unreadable && !walk.tooLarge
+}
+
 // renderWasteReadErr reports the error a concurrent read produced, writing to
 // the HTTP response and returning false when the caller must stop.
 func renderWasteReadErr(c *gin.Context, re wasteReadErr) bool {
@@ -498,8 +508,7 @@ func (s *server) wasteParallelReads(
 		for _, path := range scope.paths(resourceListPath{"/api/v1", "pods"}) {
 			walk, net := fetchListAsync[wastePod](ctx, s, user, cluster, grant,
 				path+"?"+podFilter.Encode(), &in.pods)
-			podsErr = wasteReadErr{walk, net}
-			if net != nil || walk.truncated || walk.status != 0 || walk.unreadable || walk.tooLarge {
+			if !podsErr.add(walk, net) {
 				break
 			}
 		}
@@ -509,8 +518,7 @@ func (s *server) wasteParallelReads(
 		for _, path := range scope.paths(resourceListPath{"/apis/apps/v1", "statefulsets"}) {
 			walk, net := fetchListAsync[wasteStatefulSet](ctx, s, user, cluster, grant,
 				path, &in.statefulSets)
-			stsErr = wasteReadErr{walk, net}
-			if net != nil || walk.truncated || walk.status != 0 || walk.unreadable || walk.tooLarge {
+			if !stsErr.add(walk, net) {
 				break
 			}
 		}
@@ -520,8 +528,7 @@ func (s *server) wasteParallelReads(
 		for _, path := range scope.paths(resourceListPath{"/api/v1", "persistentvolumeclaims"}) {
 			walk, net := fetchListAsync[wasteClaim](ctx, s, user, cluster, grant,
 				path, &in.claims)
-			pvcsErr = wasteReadErr{walk, net}
-			if net != nil || walk.truncated || walk.status != 0 || walk.unreadable || walk.tooLarge {
+			if !pvcsErr.add(walk, net) {
 				break
 			}
 		}
@@ -531,8 +538,7 @@ func (s *server) wasteParallelReads(
 		for _, path := range scope.paths(resourceListPath{"/api/v1", "services"}) {
 			walk, net := fetchListAsync[wasteService](ctx, s, user, cluster, grant,
 				path, &in.services)
-			svcsErr = wasteReadErr{walk, net}
-			if net != nil || walk.truncated || walk.status != 0 || walk.unreadable || walk.tooLarge {
+			if !svcsErr.add(walk, net) {
 				break
 			}
 		}
