@@ -3,10 +3,13 @@
  */
 import type { ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { MachineAccounts } from '../../pages/MachineAccounts'
 import { ConfirmProvider } from '../../state/ConfirmProvider'
 import { ResultProvider } from '../../state/ResultProvider'
+import { ClustersContext } from '../../state/clusters-context'
 import { AlarmSettingsPanel } from './AlarmSettingsPanel'
 import { AuditForwardingPanel } from './AuditForwardingPanel'
 import { GuardrailSettingsPanel } from './GuardrailSettingsPanel'
@@ -30,10 +33,21 @@ vi.mock('../../api/client', async (original) => {
     fetchGuardrailTemplates: () => Promise.resolve([]),
     fetchHelmRepositories: () => Promise.resolve({ repositories: [] }),
     fetchAuditForwarders: () => Promise.resolve({ forwarders: [] }),
+    fetchMachineAccounts: () => Promise.resolve([]),
+    fetchClusters: () => Promise.resolve([]),
   }
 })
 
 afterEach(cleanup)
+
+const noClusters = {
+  clusters: [],
+  loading: false,
+  error: null,
+  selected: null,
+  select: () => {},
+  reload: () => Promise.resolve(),
+}
 
 function wrap(children: ReactNode) {
   return (
@@ -45,7 +59,7 @@ function wrap(children: ReactNode) {
 
 /*
  * Each panel shows an EmptyState when its list is empty. The title must match
- * the console's convention: no trailing period, title case.
+ * the console's convention: no trailing period, sentence case.
  */
 describe('Empty state titles', () => {
   it('alarm channels panel: no channels', async () => {
@@ -59,7 +73,7 @@ describe('Empty state titles', () => {
   })
 
   it('guardrails panel: no policies', async () => {
-    render(wrap(<GuardrailSettingsPanel />))
+    render(wrap(<GuardrailSettingsPanel clusters={[]} />))
     expect(await screen.findByText('No guardrails yet')).toBeTruthy()
   })
 
@@ -71,5 +85,16 @@ describe('Empty state titles', () => {
   it('audit forwarding panel: no destinations', async () => {
     render(wrap(<AuditForwardingPanel />))
     expect(await screen.findByText('No destinations')).toBeTruthy()
+  })
+
+  it('machine accounts page: no accounts', async () => {
+    render(
+      <MemoryRouter>
+        <ClustersContext.Provider value={noClusters}>
+          {wrap(<MachineAccounts />)}
+        </ClustersContext.Provider>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('No machine accounts')).toBeTruthy()
   })
 })
